@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
+from shelf.models import SCHEMA_VERSION
 from shelf.store import BookNotFound, Store, default_path
 from tests.support import ShelfTestCase
 
@@ -27,14 +28,15 @@ class StoreTest(ShelfTestCase):
             (2, "Kindred", "reading"),
         ])
 
-    def test_the_file_is_a_json_list_of_books(self):
+    def test_the_file_has_the_version_and_the_books(self):
         self.store.add("Dune", "Frank Herbert")
 
         data = json.loads(self.shelf_path.read_text(encoding="utf-8"))
 
-        self.assertIsInstance(data, list)
+        self.assertEqual(set(data), {"version", "books"})
+        self.assertEqual(data["version"], SCHEMA_VERSION)
         self.assertEqual(
-            set(data[0]), {"id", "title", "author", "status", "added_at", "finished_at"}
+            set(data["books"][0]), {"id", "title", "author", "status", "added_at", "finished_at"}
         )
 
     def test_finishing_a_book_records_when(self):

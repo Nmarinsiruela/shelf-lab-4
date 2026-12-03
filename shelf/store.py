@@ -1,7 +1,7 @@
 """Reading and writing the shelf file.
 
-The shelf is one JSON file. The file is a JSON list with one object
-per book (see ``Book.to_dict``).
+The shelf is one JSON file: an object with the format version and the books,
+``{"version": 2, "books": [...]}``, one object per book (see ``Book.to_dict``).
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import json
 import os
 from pathlib import Path
 
-from shelf.models import Book
+from shelf.models import SCHEMA_VERSION, Book
 
 PATH_VARIABLE = "SHELF_PATH"
 
@@ -42,11 +42,11 @@ class Store:
     def load(self) -> list[Book]:
         if not self.path.exists():
             return []
-        records = json.loads(self.path.read_text(encoding="utf-8"))
-        return [Book.from_dict(record) for record in records]
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        return [Book.from_dict(record) for record in data["books"]]
 
     def save(self, books: list[Book]) -> None:
-        records = [book.to_dict() for book in books]
+        records = {"version": SCHEMA_VERSION, "books": [book.to_dict() for book in books]}
         # Write a temporary file and swap it in, so an interrupted save
         # never leaves a half-written shelf behind.
         temporary = self.path.with_name(self.path.name + ".tmp")
