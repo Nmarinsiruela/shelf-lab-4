@@ -57,3 +57,14 @@ class UsageTest(ShelfTestCase):
 
         self.assertEqual(result.returncode, 2)
         self.assertIn("usage: shelf", result.stderr)
+
+
+class FileVersionCommandTest(ShelfTestCase):
+    def test_an_unknown_version_is_an_error_for_every_command(self):
+        self.shelf_path.write_text('{"version": 99, "books": []}\n', encoding="utf-8")
+
+        for args in (["list"], ["add", "Dune", "Frank Herbert"], ["finish", "1"]):
+            with self.subTest(args=args):
+                result = self.shelf(*args)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stderr, "shelf: error: unsupported shelf file version 99\n")

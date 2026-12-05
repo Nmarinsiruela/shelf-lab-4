@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from shelf.models import SCHEMA_VERSION
-from shelf.store import BookNotFound, Store, default_path
+from shelf.store import BookNotFound, Store, UnsupportedVersion, default_path
 from tests.support import ShelfTestCase
 
 
@@ -62,3 +62,14 @@ class StoreTest(ShelfTestCase):
                 self.assertEqual(default_path(), checkout / "books.json")
             with mock.patch.object(Path, "cwd", return_value=self.home):
                 self.assertEqual(default_path(), self.home / ".shelf.json")
+
+
+class FileVersionTest(ShelfTestCase):
+    def test_an_unknown_version_is_refused_and_the_file_is_kept(self):
+        self.shelf_path.write_text('{"version": 99, "books": []}\n', encoding="utf-8")
+        before = self.shelf_path.read_bytes()
+
+        with self.assertRaises(UnsupportedVersion):
+            Store(self.shelf_path).load()
+
+        self.assertEqual(self.shelf_path.read_bytes(), before)

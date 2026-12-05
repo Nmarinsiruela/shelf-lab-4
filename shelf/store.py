@@ -19,6 +19,11 @@ class ShelfError(Exception):
     """A problem the command line reports to the user without a traceback."""
 
 
+class UnsupportedVersion(ShelfError):
+    def __init__(self, version: object) -> None:
+        super().__init__(f"unsupported shelf file version {version}")
+
+
 class BookNotFound(ShelfError):
     def __init__(self, book_id: int) -> None:
         super().__init__(f"no book with id {book_id}")
@@ -43,6 +48,10 @@ class Store:
         if not self.path.exists():
             return []
         data = json.loads(self.path.read_text(encoding="utf-8"))
+        # Version 1 had no version field: the file was a bare list.
+        version = 1 if isinstance(data, list) else data.get("version")
+        if version != SCHEMA_VERSION:
+            raise UnsupportedVersion(version)
         return [Book.from_dict(record) for record in data["books"]]
 
     def save(self, books: list[Book]) -> None:
