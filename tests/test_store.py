@@ -1,5 +1,7 @@
 import json
 import os
+import shutil
+import unittest
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
@@ -7,6 +9,8 @@ from unittest import mock
 from shelf.models import SCHEMA_VERSION
 from shelf.store import BookNotFound, Store, UnsupportedVersion, default_path
 from tests.support import ShelfTestCase
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
 class StoreTest(ShelfTestCase):
@@ -73,3 +77,19 @@ class FileVersionTest(ShelfTestCase):
             Store(self.shelf_path).load()
 
         self.assertEqual(self.shelf_path.read_bytes(), before)
+
+    @unittest.skip("version 1 migration not written yet")
+    def test_a_version_1_file_loads_and_is_rewritten_only_on_save(self):
+        shutil.copy(FIXTURES / "shelf-v1.json", self.shelf_path)
+        before = self.shelf_path.read_bytes()
+
+        store = Store(self.shelf_path)
+        books = store.load()
+
+        self.assertEqual([b.title for b in books], ["Dune", "Kindred"])
+        self.assertEqual(self.shelf_path.read_bytes(), before)
+
+        store.save(books)
+        data = json.loads(self.shelf_path.read_text(encoding="utf-8"))
+        self.assertEqual(data["version"], SCHEMA_VERSION)
+        self.assertEqual([b["title"] for b in data["books"]], ["Dune", "Kindred"])
