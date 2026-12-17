@@ -1,11 +1,14 @@
 ---
 id: D-0001
 title: C1 (tags) merges before C2 (file version)
-status: accepted
+status: superseded
 decided_on: 2026-11-25
+superseded_by: D-0002
 ---
 
 # D-0001 C1 (tags) merges before C2 (file version)
+
+> Superseded on 2026-12-09 by D-0002 (C2 first) and D-0003 (tags are version 3).
 
 ## Context
 C1 adds tags to every book. C2 puts a version in the shelf file. Both change
